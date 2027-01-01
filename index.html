@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoTruck Editer — License Portal</title>
+  <style>
+    :root {
+      --bg: #0e0e12;
+      --card: #18181f;
+      --border: #2a2a35;
+      --accent: #ff7a00;
+      --accent-hover: #ff922b;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+      margin-bottom: 18px; padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-size: 20px; font-weight: 800; color: var(--accent); letter-spacing: 0.8px; }
+    .brand span { color: var(--muted); font-size: 13px; font-weight: 500; display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    h2 { font-size: 15px; margin-bottom: 12px; color: var(--accent); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; }
+    input, select {
+      background: #23232d; border: 1px solid #3f3f4e; color: var(--text);
+      border-radius: 8px; padding: 10px 12px; font-size: 14px; outline: none;
+      flex: 1; min-width: 160px;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    button {
+      background: #2a2a36; border: 1px solid #3f3f4e; color: var(--text);
+      border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #111; border: none; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: #3f1d1d; border-color: #991b1b; color: #fca5a5; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #1f2937; border: 1px solid var(--accent); color: #fff;
+      padding: 10px 18px; border-radius: 8px; font-size: 13px; z-index: 99;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .key-list { display: flex; flex-direction: column; gap: 10px; }
+    .key-item {
+      background: #14141a; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .key-top {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px;
+    }
+    .key-code {
+      font-family: Consolas, monospace; font-size: 15px; font-weight: 700;
+      color: var(--accent); letter-spacing: 0.5px;
+    }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+    }
+    .badge-ok { background: rgba(34,197,94,0.18); color: var(--ok); }
+    .badge-ban { background: rgba(239,68,68,0.18); color: var(--danger); }
+    .key-meta { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .key-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        AUTOTRUCK EDITER
+        <span>License Key Portal (PC &amp; Mobile)</span>
+      </div>
+      <button id="btnLogout" class="btn-danger btn-sm hidden" onclick="logout()">Logout</button>
+    </header>
+
+    <!-- Login Card -->
+    <div id="loginCard" class="card">
+      <h2>Admin Login</h2>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">
+        Enter your Supabase <b>service_role</b> secret key to manage licenses.
+      </p>
+      <div class="row">
+        <input id="adminKeyInput" type="password" placeholder="Paste Supabase service_role key..." />
+        <button class="btn-primary" onclick="login()">Sign In</button>
+      </div>
+    </div>
+
+    <!-- Main Portal -->
+    <div id="portal" class="hidden">
+      <div class="card">
+        <h2>Create New License Key</h2>
+        <div class="row">
+          <input id="customerInput" type="text" placeholder="Customer Name / Phone" />
+          <select id="durationSelect">
+            <option value="30">30 Days</option>
+            <option value="90">90 Days</option>
+            <option value="365">365 Days</option>
+            <option value="7">7 Days (Trial)</option>
+            <option value="0">Lifetime</option>
+          </select>
+          <button class="btn-primary" onclick="createKey()">+ Create Key</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:12px; align-items:center;">
+          <input id="searchInput" type="text" placeholder="Search key or customer..." oninput="renderList()" />
+          <button onclick="loadKeys()">Refresh</button>
+        </div>
+        <div id="keyList" class="key-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const SUPABASE_URL = "https://fyiklbmhqdpwvnatfwew.supabase.co";
+    let SERVICE_KEY = localStorage.getItem("at_admin_key") || "";
+    let allKeys = [];
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    async function api(method, endpoint, body = null) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${endpoint}`, {
+        method,
+        headers: {
+          "apikey": SERVICE_KEY,
+          "Authorization": `Bearer ${SERVICE_KEY}`,
+          "Content-Type": "application/json",
+          "Prefer": "return=representation",
+        },
+        body: body ? JSON.stringify(body) : null,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+      const txt = await res.text();
+      return txt ? JSON.parse(txt) : [];
+    }
+
+    async function login() {
+      const val = document.getElementById("adminKeyInput").value.trim();
+      if (!val) return toast("Please enter admin key");
+      SERVICE_KEY = val;
+      try {
+        await api("GET", "licenses?select=license_key&limit=1");
+        localStorage.setItem("at_admin_key", SERVICE_KEY);
+        showPortal();
+      } catch (e) {
+        SERVICE_KEY = "";
+        toast("Invalid admin key or connection error");
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem("at_admin_key");
+      SERVICE_KEY = "";
+      document.getElementById("portal").classList.add("hidden");
+      document.getElementById("btnLogout").classList.add("hidden");
+      document.getElementById("loginCard").classList.remove("hidden");
+    }
+
+    function showPortal() {
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("portal").classList.remove("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+      loadKeys();
+    }
+
+    function genKey() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const seg = () => Array.from({length: 4}, () => chars[Math.floor(Math.random()*chars.length)]).join("");
+      return `ATRK-${seg()}-${seg()}-${seg()}`;
+    }
+
+    async function createKey() {
+      const customer = document.getElementById("customerInput").value.trim() || "Customer";
+      const days = parseInt(document.getElementById("durationSelect").value, 10);
+      const expires_at = days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null;
+      const key = genKey();
+      try {
+        await api("POST", "licenses", {
+          license_key: key,
+          customer_name: customer,
+          is_active: true,
+          expires_at,
+        });
+        document.getElementById("customerInput").value = "";
+        if (navigator.clipboard) navigator.clipboard.writeText(key).catch(() => {});
+        toast(`Created & Copied: ${key}`);
+        loadKeys();
+      } catch (e) {
+        toast("Error: " + e.message);
+      }
+    }
+
+    async function loadKeys() {
+      try {
+        allKeys = await api("GET", "licenses?select=*&order=created_at.desc");
+        renderList();
+      } catch (e) {
+        toast("Failed to load keys");
+      }
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).then(() => toast("Copied: " + txt));
+    }
+
+    async function resetHwid(key) {
+      await api("PATCH", `licenses?license_key=eq.${encodeURIComponent(key)}`, { hwid: null });
+      toast("HWID reset for " + key);
+      loadKeys();
+    }
+
+    async function toggleBan(key, active) {
+      await api("PATCH", `licenses?license_key=eq.${encodeURIComponent(key)}`, { is_active: !active });
+      toast((active ? "Banned " : "Unbanned ") + key);
+      loadKeys();
+    }
+
+    async function extend30(key) {
+      const exp = new Date(Date.now() + 30 * 86400000).toISOString();
+      await api("PATCH", `licenses?license_key=eq.${encodeURIComponent(key)}`, { expires_at: exp, is_active: true });
+      toast("Extended +30 days: " + key);
+      loadKeys();
+    }
+
+    function renderList() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const box = document.getElementById("keyList");
+      const filtered = allKeys.filter(k =>
+        !q || k.license_key.toLowerCase().includes(q) || (k.customer_name || "").toLowerCase().includes(q)
+      );
+      if (!filtered.length) {
+        box.innerHTML = `<div style="color:var(--muted); text-align:center; padding:18px;">No license keys found.</div>`;
+        return;
+      }
+      box.innerHTML = filtered.map(k => {
+        const exp = k.expires_at ? k.expires_at.slice(0, 10) : "Lifetime";
+        const hwid = k.hwid || "(Not bound yet)";
+        const last = k.last_login_at ? k.last_login_at.slice(0, 19).replace("T", " ") : "-";
+        return `
+          <div class="key-item">
+            <div class="key-top">
+              <div class="key-code">${k.license_key}</div>
+              <span class="badge ${k.is_active ? 'badge-ok' : 'badge-ban'}">${k.is_active ? 'ACTIVE' : 'BANNED'}</span>
+            </div>
+            <div class="key-meta">
+              <b>Customer:</b> ${k.customer_name} &nbsp;|&nbsp; <b>Exp:</b> ${exp}<br/>
+              <b>HWID:</b> ${hwid} &nbsp;|&nbsp; <b>Last login:</b> ${last}
+            </div>
+            <div class="key-actions">
+              <button class="btn-sm" onclick="copyText('${k.license_key}')">Copy Key</button>
+              <button class="btn-sm" onclick="resetHwid('${k.license_key}')">Reset HWID</button>
+              <button class="btn-sm" onclick="extend30('${k.license_key}')">+30 Days</button>
+              <button class="btn-sm btn-danger" onclick="toggleBan('${k.license_key}', ${k.is_active})">${k.is_active ? 'Ban' : 'Unban'}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    if (SERVICE_KEY) showPortal();
+  </script>
+</body>
+</html>
